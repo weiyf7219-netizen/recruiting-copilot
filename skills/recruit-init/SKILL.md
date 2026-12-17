@@ -71,6 +71,7 @@ sh skills/recruit-init/scripts/install-dependencies.sh
 ├── .qoder/skills/            ← 指向 skills/ 的项目级链接（Qoder）
 ├── 01-jd/
 │   ├── _internal/            ← 对内档案（< 20 KB，不外发）
+│   │   ├── boss-invite-policy.yaml ← BOSS 蓝领自动约面策略（默认关闭）
 │   │   └── logs/             ← 各岗逐轮寻源冷日志（<slug>-sourcing-log.md）
 │   └── _dist/                ← 生成物（PDF/HTML 等）
 ├── 02-sourcing/
@@ -79,18 +80,22 @@ sh skills/recruit-init/scripts/install-dependencies.sh
 ├── 03-interview/
 ├── 04-offer/
 ├── 05-onboarding/
-├── _shared/templates/        ← 复制 jd-internal.md / interview-record.md /
-│                                candidate-pool.md / dedup-ledger.csv 四个模板
+├── _shared/
+│   ├── templates/            ← 复制 jd-internal.md / interview-record.md /
+│   │                             candidate-pool.md / dedup-ledger.csv 四个模板
 └── runtime/
     ├── reports/              ← 本地日报与 review 汇总
     ├── resumes/              ← 邮件简历附件与导入去重索引
+    ├── sourcing/             ← seen 卡片表 runtime/sourcing/search-seen.csv
     └── recruit-board/        ← 看板脚本按需建立；轮次与跨轮事项需要保留和备份
 ```
 
 要点：
 - `AGENTS.md` / `CONTEXT.md` / `docs/CHANGELOG.md` 原样复制模板，**不要现场即兴改写结构**——分区与七列表是后续工作流与校验脚本的接口。
 - `skills/` 是唯一内容源；不要向工具目录重复复制 skill，避免后续版本不一致。
-- 新建工作区时同时创建 `docs/`、`01-jd/_internal/logs/`、`runtime/reports/` 和 `runtime/resumes/`；修复模式只补缺失文件与目录，不动已有附件或索引。
+- 新建工作区时同时创建 `docs/`、`01-jd/_internal/logs/`、`runtime/reports/`、`runtime/resumes/` 和 `runtime/sourcing/`；修复模式只补缺失文件与目录，不动已有附件或索引。
+- 复制模板：`templates/boss-invite-policy.yaml` → `01-jd/_internal/boss-invite-policy.yaml`（保持 `enabled: false`）。
+- 台账模板已升级为 9+5 列表头（旧 9 列台账仍可读，不覆盖已有数据；升级时由 `ledger.mjs` 在首次带扩展字段写入时保留旧行并补空列）。
 
 ### 老工作区平滑升级
 
@@ -139,4 +144,4 @@ sh skills/recruit-init/scripts/register-workspace-skills.sh <workspace>
 汇报三件事：
 1. 建了什么（目录树 + 两个核心文件的作用一句话 + 已注册的工具入口）；
 2. 还欠什么（未装的 CLI、未登录的账号、未梳理的岗位）；
-3. 怎么用：**以后每天打开这个工作区，说"处理今天的招聘"即可**（工作流见 `skills/recruit-daily/SKILL.md`）。
+3. 怎么用：**以后每天打开这个工作区，说"处理今天的收件/寻源"即可**（流程见 `skills/recruit-inbox/SKILL.md` 与 `skills/recruit-sourcing/SKILL.md`）。

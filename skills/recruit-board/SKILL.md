@@ -36,7 +36,7 @@ Claude Desktop、Codex App、WorkBuddy 默认使用同一网页。先读取 [`re
 - `scripts/actions.mjs` 保留为共享 CLI，与网页共用资料解析和岗位写入；成功输出 JSON 数据，失败输出 JSON 错误并返回非零。`candidate`／`document`／`open-document` 只接原候选 ID 和资源 ID，`role-info` 读取版本，`role-set` 必须携带 revision。不能把任意路径或 shell 命令作为接口参数。
 - 配套工作区确定性 CLI 位于 `skills/recruit-board/scripts/`，供日常工作流与维护使用：
   - `roles.mjs`（`list` / `set-status` / `upsert`）：维护 7 列岗位表、`role_id`、纯状态枚举与 `最近变更`，并自动追加 `docs/CHANGELOG.md`。
-  - `ledger.mjs`（`statuses` / `lookup` / `upsert`）：查询与写入 `02-sourcing/dedup-ledger.csv`，保留 9 列结构与原 `rawRole` 以维持 `candidateId` 稳定，自动跨别名查重，并拦截覆盖 `ended`/`joined` 终态（退出码 `3`，除非传 `--force-update`）。
+  - `ledger.mjs`（`statuses` / `lookup` / `upsert`）：查询与写入 `02-sourcing/dedup-ledger.csv`，支持 Viy 9 列与 9+5 扩展列（`platform_candidate_id` / `source_detail` / `qualified_at` / `beisen_sync_id` / `beisen_pushed_at`），保留原 `rawRole` 以维持 `candidateId` 稳定，自动跨别名查重，并拦截覆盖 `ended`/`joined` 终态（退出码 `3`，除非传 `--force-update`）。
   - `role-context.mjs`：按 `role_id` 或岗位名提取单岗上下文包（遇到旧版长关键词表时默认截断至最近 2 轮）。
   - `workspace.mjs`（`validate` / `migrate --dry-run` / `migrate`）：校验工作区契约与体积边界，并幂等升级旧工作区。
 

@@ -20,8 +20,9 @@
 
 ## 目标公司锚点（去哪挖）
 
-> 哪些公司/团队/赛道的人最可能对口。寻源时优先按这些公司名/关键词搜。
+> 哪些公司/团队/赛道的人最可能对口。公司定向挖掘（`market-talent-mapping`）按下方「目标公司」一行取名单。
 
+- **目标公司**：〔公司A（别名：〔平台显示名/简称〕）、公司B、…〕
 - 〔公司A〕— 为什么
 - 〔赛道/品类〕— 为什么
 
@@ -48,3 +49,12 @@
 - **最近更新**：YYYY-MM-DD（轮次：R1 初始化）
 
 > 逐轮寻源冷日志（日常不整份读入）：`01-jd/_internal/logs/<role>-sourcing-log.md`
+
+## 寻源配置
+
+- role_id：〔ROLE-ID〕
+- 冷日志：`./logs/〔slug〕-sourcing-log.md`
+- seen 表：`runtime/sourcing/search-seen.csv`（脚本读写，不在本文件复制）
+- 公司定向挖掘：`market-talent-mapping` 读本文件「目标公司」字段
+
+> 本区只放指针；关键词以「当前搜索词卡片」为准，执行规则统一见 `recruit-sourcing` Skill。

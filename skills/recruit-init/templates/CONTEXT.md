@@ -59,3 +59,20 @@
 > 一旦拍板：原地更新对应章节、将已结事项移入 `docs/CHANGELOG.md`，并从本清单删除。
 
 - （无）
+
+## 八、写操作授权
+
+> 工作区级自动化写权限；未列出的动作一律不自动执行。`boss.interview_invite` 是最小开关，只有它和 `01-jd/_internal/boss-invite-policy.yaml` 的 `enabled` 同时为 true 才生效；业务细节全部放 policy。
+
+```yaml
+write_auth:
+  non_boss:
+    mode: standing
+    platforms: [liepin, zhaopin, 51job]
+    actions: [greet, request_resume, invite, download_resume, push_beisen]
+  boss:
+    favorite: true
+    inbox_request_resume: true
+    greet_batch: false
+    interview_invite: false
+```

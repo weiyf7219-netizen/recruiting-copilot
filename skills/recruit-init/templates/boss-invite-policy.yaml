@@ -1,0 +1,28 @@
+# BOSS 蓝领自动约面策略（默认关闭；没有蓝领岗位时保持 false）
+# 只有 CONTEXT.md 的 write_auth.boss.interview_invite 也为 true 才生效。
+schema_version: 1
+enabled: false
+
+roles: []
+# 只允许命中白名单的蓝领岗位触发；未命中或匹配多个都不执行：
+# roles:
+#   - role_id: ROLE-01
+#     role_name: 电子厂普工
+#     aliases: [普工, 装配工]
+
+form:
+  interview_type: ""
+  date_offset_days: 1
+  time_range: ""
+  address: ""
+  contact: ""
+  remark: ""
+  remark_max_chars: 140
+
+notify:
+  enabled: false
+  text: ""
+
+limits:
+  per_run: 5
+  daily: 20

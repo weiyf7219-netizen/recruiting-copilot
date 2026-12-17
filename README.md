@@ -36,7 +36,7 @@ https://github.com/user-attachments/assets/8dbf02ed-b83d-4d2b-beaa-dd693fb5a297
 2. 在两个平台主动寻源。每个目标岗位都覆盖搜索和推荐入口；已有渠道无效结论时，注明原因后跳过。
 3. 按硬门槛、命脉技能和排除信号初筛，记录匹配证据、风险与建议动作。
 4. 核对联系授权和既有台账，先用 `ledger.mjs lookup` 跨别名查重，再联系合适的人选。逐人回报结果，未核实发送成功时不记为已联系。
-5. 用 `ledger.mjs upsert` 更新 `02-sourcing/dedup-ledger.csv`，按 `role_id` 映射标准岗位名、校验 17 个标准状态并拦截终态覆盖。需要推进的人选补面试档案，日报列出按岗人选和待你确认的事项。
+5. 用 `ledger.mjs upsert` 更新 `02-sourcing/dedup-ledger.csv`，按 `role_id` 映射标准岗位名、校验标准状态（含 `已收藏`）并拦截终态覆盖。需要推进的人选补面试档案，日报列出按岗人选和待你确认的事项。
 6. 把本轮寻源明细追加到 `01-jd/_internal/logs/<slug>-sourcing-log.md`，仅在有效词或排除信号变化时原地更新目标岗的「当前搜索词卡片」。
 
 打招呼默认等你确认。你可以在本轮明确说“合适的直接打招呼”，AI 在该轮授权范围内执行并逐一回报；下一轮或第二天不自动沿用授权。
@@ -197,7 +197,9 @@ DSH 另有独立的 **招聘浏览器**，用于观察两个 CLI 的平台页面
 | --- | --- | --- |
 | [recruit-init](skills/recruit-init/SKILL.md)<br>`/recruiting-copilot:recruit-init` | 首次搭环境，或补齐工作区。“帮我初始化招聘工作区” | 依赖检查、独立工作区、模板与项目级 Skill 入口，随后逐岗梳理 |
 | [recruit-grill](skills/recruit-grill/SKILL.md)<br>`/recruiting-copilot:recruit-grill <岗位>` | 新开岗位、写 JD、调整要求或修正跑偏的标准。“帮我梳理 XX 岗位” | 对外 JD、对内寻源笔记、`CONTEXT.md` 更新和初始搜索词 |
-| [recruit-daily](skills/recruit-daily/SKILL.md)<br>`/recruiting-copilot:recruit-daily` | 日常双平台招聘。“处理今天的招聘” | 未处理事项、搜索与推荐初筛、经授权的联系结果、候选台账与档案、日报、关键词回填 |
+| [recruit-inbox](skills/recruit-inbox/SKILL.md) | 四平台收件：未读列表、会话/简历、初筛、合格动作和收口。“处理今天的收件” | 处理结果、台账和待人工核实项 |
+| [recruit-sourcing](skills/recruit-sourcing/SKILL.md) | 单岗位主动寻源：关键词轮换、统一筛选、卡片/详情筛选、收藏或授权写链。“寻源 XX 岗” | seen、台账、冷日志和摘要 |
+| [recruit-daily](skills/recruit-daily/SKILL.md)<br>`/recruiting-copilot:recruit-daily` | 旧版日常双平台流水线（保留兼容） | 未处理事项、搜索与推荐初筛、台账与日报 |
 | [market-talent-mapping](skills/market-talent-mapping/SKILL.md)<br>`/recruiting-copilot:recruit-mapping <岗位>` | 深度摸清某岗供给、薪资、目标公司与可招性。“盘点 XX 岗的市场人才” | 本地市场盘点报告、统计与代表人选分析、可推进名单和招聘建议；可选飞书文档与 HTML |
 | [resume-review](skills/resume-review/SKILL.md)<br>`/recruiting-copilot:resume-review` | 单份或批量评估、按新标准重评、评级回查。“评估这些简历”，或“收取飞书邮箱最近三天的猎聘和 BOSS 简历后评估” | 匹配证据、风险、评级与建议动作，台账和适用的面试档案；批量汇总，邮箱附件与去重索引 |
 | [interview-schedule](skills/interview-schedule/SKILL.md)<br>`/recruiting-copilot:interview-schedule` | 安排面试、改期或取消。“约一下 XX 的二面，面试官是 XX，明天下午” | 经确认的飞书日程与会议链接、面试官参会、候选人邀约话术、档案与台账同步；无飞书时给手动操作清单 |

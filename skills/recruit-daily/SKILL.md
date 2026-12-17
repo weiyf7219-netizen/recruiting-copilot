@@ -17,7 +17,7 @@ description: >
 普通巡检的执行范围以调度任务原指令为准：只读巡检不会因发现待执行动作获得外发权限。本轮持续打招呼授权不跨轮继承；续办前核对具体授权是否仍有效、动作是否已经完成。用户拍板后更新独立事项，并分别记录标准／台账同步和实际动作结果；不需要重开已经结束的 run。
 
 **这是编排文档**：CLI 命令细节见 [`references/channels.md`](references/channels.md)，
-台账与日报格式见 [`references/ledger-and-report.md`](references/ledger-and-report.md)，
+台账写入约定见 [`../recruit-board/references/ledger.md`](../recruit-board/references/ledger.md)，日报格式见 [`references/ledger-and-report.md`](references/ledger-and-report.md)，
 日报卡片推送见 [`references/daily-card.md`](references/daily-card.md)。
 本文档只管「顺序、判断、跨渠道协同、安全」。
 
@@ -66,12 +66,7 @@ Boss 与猎聘的寻源、查未读和读简历必须通过 `boss` / `liepin` CL
 5. **打招呼**（对外不可逆——先读下方安全规则）。打招呼前先运行 `node skills/recruit-board/scripts/ledger.mjs lookup --workspace "<workspace>" --name "<姓名>" [--role "<role_id或岗位名>"]` 查重（自动识别岗位别名、既往状态与备注中的未确认/失败记录），确认未重复触达或未进终态后，再按渠道打。
    - **完成判据**：每个过筛人选都有明确去向：已核实打招呼成功、平台明确失败、结果未确认，或记录了跳过原因（硬规则/已核实联系过/用户未授权）。三种执行结果都要通过 `ledger.mjs upsert` 写进台账备注并逐一回报；没有成功证据的尝试不能计入成功数。
 
-6. **补台账** `02-sourcing/dedup-ledger.csv`（去重键 = 姓名+应聘岗位）。格式与命令见 `references/ledger-and-report.md`。台账是**唯一事实源**。
-   - **严禁手拼或手改 CSV 行**，也**严禁在状态列写自由文本原因**。先用 `ledger.mjs lookup` 确认既往记录，再调用确定性 CLI 写入（可用 `ledger.mjs statuses --workspace "<workspace>"` 查看全部标准状态）：
-     ```bash
-     node skills/recruit-board/scripts/ledger.mjs upsert --workspace "<workspace>" --role "<role_id或岗位名>" --name "<姓名>" --status "<标准状态>" --bg "<现职/背景>" --rating "<评级>" --round "<轮次>" [--resume "<路径>"] [--note "<事实与原因>"] [--dry-run]
-     ```
-   - `ledger.mjs upsert` 会自动跨别名去重、保留原 `rawRole` 以维持 `candidateId` 稳定，并在命中 `ended`/`joined` 等终态阶段时默认拦截（退出码 `3`，除非显式加 `--force-update`）。
+6. **补台账** `02-sourcing/dedup-ledger.csv`（唯一事实源）：按 [`台账写入约定`](../recruit-board/references/ledger.md) 先 `lookup` 查重，再用 `ledger.mjs upsert` 写入；严禁手改 CSV 或在状态列写原因。
    - **完成判据**：本轮接触过的每个候选人在台账里有且仅有一行；无重复序号；按岗位计数与本轮处理人数对得上。
 
 7. **出日报**：

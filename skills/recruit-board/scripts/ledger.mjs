@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import {
   CANONICAL_LEDGER_STATUSES,
   LEDGER_COLUMNS,
+  LEDGER_FULL_COLUMNS,
   parseCSV,
   readConfig,
   readRoles,
@@ -202,14 +203,19 @@ function formatMatchRow(cells, rowNum, roleIndex) {
     terminal: isTerminalStatus(status, stage),
     round: cells[6].trim(),
     resume: cells[7].trim(),
-    note: cells[8].trim()
+    note: cells[8].trim(),
+    platformCandidateId: (cells[9] ?? '').trim(),
+    sourceDetail: (cells[10] ?? '').trim(),
+    qualifiedAt: (cells[11] ?? '').trim(),
+    beisenSyncId: (cells[12] ?? '').trim(),
+    beisenPushedAt: (cells[13] ?? '').trim()
   };
 }
 
 async function readLedgerRows(root) {
   const entry = await readSafeFile(root, ['02-sourcing'], 'dedup-ledger.csv');
   if (!entry) {
-    return { exists: false, file: null, originalBytes: null, bom: true, eol: '\r\n', rows: [] };
+    return { exists: false, file: null, originalBytes: null, bom: true, eol: '\r\n', columns: LEDGER_COLUMNS, rows: [] };
   }
   const text = decodeUTF8(entry.bytes, '台账文件');
   const { bom, eol } = detectCsvFormat(entry.bytes, text);
@@ -219,6 +225,8 @@ async function readLedgerRows(root) {
   } catch (error) {
     throw ledgerError('LEDGER_CSV_INVALID', error.message, 422);
   }
+  const firstLine = text.replace(/^\uFEFF/, '').split(/\r?\n|\r/)[0].trim();
+  const columns = firstLine === LEDGER_FULL_COLUMNS.join(',') ? LEDGER_FULL_COLUMNS : LEDGER_COLUMNS;
   return {
     exists: true,
     file: entry.file,
@@ -226,6 +234,7 @@ async function readLedgerRows(root) {
     originalBytes: entry.bytes,
     bom,
     eol,
+    columns,
     rows
   };
 }
@@ -291,7 +300,12 @@ export async function upsertCandidate({
   note,
   replaceNote = false,
   forceUpdate = false,
-  dryRun = false
+  dryRun = false,
+  platformCandidateId,
+  sourceDetail,
+  qualifiedAt,
+  beisenSyncId,
+  beisenPushedAt
 } = {}) {
   const root = await resolveSafeWorkspace(workspace);
   const candidateName = typeof name === 'string' ? name.trim() : '';
@@ -317,9 +331,16 @@ export async function upsertCandidate({
   const nextRound = optionalString(round);
   const nextResume = optionalString(resume);
   const nextNote = optionalString(note);
+  const nextPlatformCandidateId = optionalString(platformCandidateId);
+  const nextSourceDetail = optionalString(sourceDetail);
+  const nextQualifiedAt = optionalString(qualifiedAt);
+  const nextBeisenSyncId = optionalString(beisenSyncId);
+  const nextBeisenPushedAt = optionalString(beisenPushedAt);
+  const hasExtensionInput = [nextPlatformCandidateId, nextSourceDetail, nextQualifiedAt, nextBeisenSyncId, nextBeisenPushedAt].some(value => value !== undefined);
 
   const execute = async () => {
     const ledger = await readLedgerRows(root);
+    const useFullColumns = ledger.columns.length === LEDGER_FULL_COLUMNS.length || hasExtensionInput;
     const sameRoleMatches = [];
     const otherRoleMatches = [];
 
@@ -369,7 +390,7 @@ export async function upsertCandidate({
         else if (nextNote) mergedNote = `${prev[8]}；${nextNote}`;
       }
 
-      nextRow = [
+      const baseRow = [
         prev[0],
         prev[1].trim(),
         prev[2],
@@ -380,8 +401,20 @@ export async function upsertCandidate({
         nextResume !== undefined ? nextResume : prev[7],
         mergedNote
       ];
+      const prevExtension = prev.length === LEDGER_FULL_COLUMNS.length ? prev.slice(9) : ['', '', '', '', ''];
+      const nextExtension = [
+        nextPlatformCandidateId !== undefined ? nextPlatformCandidateId : prevExtension[0],
+        nextSourceDetail !== undefined ? nextSourceDetail : prevExtension[1],
+        nextQualifiedAt !== undefined ? nextQualifiedAt : prevExtension[2],
+        nextBeisenSyncId !== undefined ? nextBeisenSyncId : prevExtension[3],
+        nextBeisenPushedAt !== undefined ? nextBeisenPushedAt : prevExtension[4]
+      ];
+      nextRow = useFullColumns ? [...baseRow, ...nextExtension] : baseRow;
       targetRowNum = match.formatted.rowNum;
-      nextRows = ledger.rows.map((row, index) => (index === match.index ? nextRow : row));
+      nextRows = ledger.rows.map((row, index) => {
+        if (index === match.index) return nextRow;
+        return useFullColumns && row.length !== LEDGER_FULL_COLUMNS.length ? [...row, '', '', '', '', ''] : row;
+      });
     } else {
       action = 'insert';
       if (!nextBg) {
@@ -393,7 +426,7 @@ export async function upsertCandidate({
         if (Number.isSafeInteger(parsedSeq) && parsedSeq > maxSeq) maxSeq = parsedSeq;
       }
       const seq = String(maxSeq + 1);
-      nextRow = [
+      const baseRow = [
         seq,
         candidateName,
         targetRole.canonicalRole,
@@ -404,11 +437,21 @@ export async function upsertCandidate({
         nextResume ?? '',
         nextNote ?? ''
       ];
+      const nextExtension = [
+        nextPlatformCandidateId ?? '',
+        nextSourceDetail ?? '',
+        nextQualifiedAt ?? '',
+        nextBeisenSyncId ?? '',
+        nextBeisenPushedAt ?? ''
+      ];
+      nextRow = useFullColumns ? [...baseRow, ...nextExtension] : baseRow;
       targetRowNum = ledger.rows.length + 2;
-      nextRows = [...ledger.rows, nextRow];
+      const normalizedExisting = ledger.rows.map(row => (useFullColumns && row.length !== LEDGER_FULL_COLUMNS.length ? [...row, '', '', '', '', ''] : row));
+      nextRows = [...normalizedExisting, nextRow];
     }
 
-    const nextText = serializeCSV(LEDGER_COLUMNS, nextRows, { bom: ledger.bom, eol: ledger.eol });
+    const nextColumns = useFullColumns ? LEDGER_FULL_COLUMNS : LEDGER_COLUMNS;
+    const nextText = serializeCSV(nextColumns, nextRows, { bom: ledger.bom, eol: ledger.eol });
     const nextBytes = Buffer.from(nextText, 'utf8');
     if (nextBytes.length > MAX_FILE_BYTES) {
       throw ledgerError('LEDGER_FILE_TOO_LARGE', '写入后的台账超过文件大小上限', 422);
@@ -421,7 +464,7 @@ export async function upsertCandidate({
       throw ledgerError('LEDGER_CSV_VERIFY_FAILED', `写入前 CSV 校验失败：${error.message}`, 500);
     }
     const exactMatch = verifiedRows.length === nextRows.length &&
-      verifiedRows.every((row, i) => row.length === 9 && row.every((cell, j) => cell === nextRows[i][j]));
+      verifiedRows.every((row, i) => row.length === nextColumns.length && row.every((cell, j) => cell === nextRows[i][j]));
     if (!exactMatch) {
       throw ledgerError('LEDGER_CSV_VERIFY_FAILED', '写入前 CSV 校验发现内容不一致，已中止写入', 500);
     }
@@ -451,7 +494,12 @@ export async function upsertCandidate({
         status: nextRow[5],
         round: nextRow[6],
         resume: nextRow[7],
-        note: nextRow[8]
+        note: nextRow[8],
+        platformCandidateId: nextRow[9] ?? '',
+        sourceDetail: nextRow[10] ?? '',
+        qualifiedAt: nextRow[11] ?? '',
+        beisenSyncId: nextRow[12] ?? '',
+        beisenPushedAt: nextRow[13] ?? ''
       },
       otherRoleMatches,
       backup: null,
@@ -498,7 +546,7 @@ export async function upsertCandidate({
 const VALUE_FLAGS = {
   statuses: ['workspace'],
   lookup: ['workspace', 'name', 'role', 'role-id'],
-  upsert: ['workspace', 'role', 'role-id', 'name', 'status', 'bg', 'rating', 'round', 'resume', 'note']
+  upsert: ['workspace', 'role', 'role-id', 'name', 'status', 'bg', 'rating', 'round', 'resume', 'note', 'platform-candidate-id', 'source-detail', 'qualified-at', 'beisen-sync-id', 'beisen-pushed-at']
 };
 
 const BOOL_FLAGS = {
@@ -578,6 +626,11 @@ export async function ledgerCLI(argv) {
       round: flags.round,
       resume: flags.resume,
       note: flags.note,
+      platformCandidateId: flags['platform-candidate-id'],
+      sourceDetail: flags['source-detail'],
+      qualifiedAt: flags['qualified-at'],
+      beisenSyncId: flags['beisen-sync-id'],
+      beisenPushedAt: flags['beisen-pushed-at'],
       replaceNote: Boolean(flags['replace-note']),
       forceUpdate: Boolean(flags['force-update']),
       dryRun: Boolean(flags['dry-run'])

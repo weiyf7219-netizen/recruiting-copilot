@@ -7,27 +7,27 @@
 ## 角色边界
 
 - 干：寻源取数、初筛、收取与评估简历、建档、维护本地台账与候选人池、更新当前搜索词卡片并追加寻源日志、生成日报。
-- **不干（对外不可逆动作，一律等用户确认）**：替用户在平台点「不合适」、主动发打招呼/消息（授权规则见 `skills/recruit-daily/SKILL.md`）、建面试日程与通知候选人（确认规则见 `skills/interview-schedule/SKILL.md`）、发 offer。
-- 平台寻源、查未读、读简历和打招呼一律通过 `boss` / `liepin` CLI 执行，不得改用宿主自带浏览器扩展（如 Cindy `user-browser`）替代；CLI 报错或不可用时先排查或回报用户，不静默降级。
+- **不干（对外不可逆动作，一律按 `CONTEXT.md`「写操作授权」执行；未授权或未确认的动作不执行）**：替用户在平台点「不合适」、批量打招呼、未授权发消息、建面试日程与通知候选人（确认规则见 `skills/interview-schedule/SKILL.md`）、发 offer。`CONTEXT.md` 第八节 `write_auth` 是工作区级授权，`boss.interview_invite` 还需独立 policy 同时启用。
+- 平台寻源、查未读、读简历和打招呼一律通过对应平台 CLI 执行，不得改用宿主自带浏览器扩展（如 Cindy `user-browser`）替代；CLI 报错或不可用时先排查或回报用户，不静默降级。
 
 ## 工作流路由（按场景读对应文档）
 
-主流程：**init（一次）→ grill（每岗一次）→ daily（每天循环）**。
-匝道：寻了几轮发现标准跑偏（全是错的人/池子里没这种人）→ 带台账数据回 grill 重梳理。
+主流程：**init（一次）→ recruit-grill（每岗一次）→ 收件 + 寻源（每天或每轮）→ mapping（按需独立）**。
+匝道：寻了几轮发现标准跑偏（全是错的人/池子里没这种人）→ 带台账数据回 recruit-grill 重梳理。
 
 | 场景 | 读 |
 |---|---|
 | 不确定该走哪个流程 / 用户问"这套工具怎么用" | `skills/ask-viy/SKILL.md` |
-| 每日招聘：查未读 / 主动寻源 / 初筛 / 打招呼 / 补台账 / 出日报 | `skills/recruit-daily/SKILL.md` |
-| 深度盘点某岗市场人才：供给/薪资对标/目标公司有谁/好不好招 | `skills/market-talent-mapping/SKILL.md` |
+| 四平台收件：窗口内未读 / 会话简历 / 初筛 / 合格动作 / 台账 / 收口 | `skills/recruit-inbox/SKILL.md` |
+| 单岗位主动寻源：关键词轮换 / 卡片筛选 / 详情 / 收藏或授权写链 | `skills/recruit-sourcing/SKILL.md` |
+| 深度盘点某岗市场人才，或按目标公司名单定向挖人：供给/薪资对标/目标公司有谁/好不好招 | `skills/market-talent-mapping/SKILL.md` |
 | 本地简历（猎头/内推/直投）要评估，或收取飞书邮箱近期猎聘/BOSS 简历附件，或回查某人评级 | `skills/resume-review/SKILL.md` |
 | 约面试 / 面试改期取消：建日程拉面试官、通知候选人、同步档案 | `skills/interview-schedule/SKILL.md` |
 | 新开一个岗位 / 重新梳理某岗位的真实要求 | `skills/recruit-grill/SKILL.md` |
 | 重建 / 修复工作区结构 | `skills/recruit-init/SKILL.md` |
 | 查看任务动态 / 逐人结果 / 候选阶段人数（所有 Agent 共用本机网页） | `skills/recruit-board/SKILL.md` + `skills/recruit-board/references/hosts.md` |
 | 回答、暂缓、取消或修订待确认事项 / 查看未落实的决定 | `skills/recruit-board/SKILL.md` + `skills/recruit-board/references/decisions.md` |
-| boss 直聘 CLI 命令细节 | `skills/recruit-daily/references/channels.md` + `boss help` |
-| 猎聘 CLI 命令细节 | `skills/recruit-daily/references/channels.md` + `liepin help` |
+| 平台 CLI 命令细节 | 对应平台 `help` / README；四平台收件与寻源流程分别见 `skills/recruit-inbox/SKILL.md`、`skills/recruit-sourcing/SKILL.md` |
 
 看板开工统一读 `skills/recruit-board/references/hosts.md`：所有 Agent 共用同一网页；六执行入口先读现有事项与有效决定，在脚本可用时 start、进入真实步骤，尽早确认前台服务并打开或复用页面，同时给本轮链接。只查看不 start，也不为读状态联系招聘平台；没有打开工具就给本机链接。原生入口已退役，已安装副本按宿主指引另行停用，不自动卸载。缺脚本或接入失败按共享降级继续本体，不自动覆盖旧 skills。
 
@@ -65,10 +65,10 @@
 
 ## 每轮寻源后必做（关键词迭代闭环）
 
-1. 打招呼或入库前先跑 `node skills/recruit-board/scripts/ledger.mjs lookup --workspace "<workspace>" --name "<姓名>" [--role "<role_id或岗位名>"]` 查重，再通过 `ledger.mjs upsert` 写入 `02-sourcing/dedup-ledger.csv`（固定九列、保留原 `rawRole`、自动跨别名去重）。
+1. 打招呼或入库前先跑 `node skills/recruit-board/scripts/ledger.mjs lookup --workspace "<workspace>" --name "<姓名>" [--role "<role_id或岗位名>"]` 查重，再通过 `ledger.mjs upsert` 写入 `02-sourcing/dedup-ledger.csv`（列、标准状态与未确认备注按 `skills/recruit-board/references/ledger.md`）。
 2. 进面试流程者建 `03-interview/<姓名>.md`（套 `_shared/templates/interview-record.md`）。
-3. **寻源前**用 `role-context.mjs` 读取目标岗位的 `## 当前搜索词卡片`；**跑完后**向 `01-jd/_internal/logs/<role>-sourcing-log.md` 追加本轮记录，并在有效词、无效词或正负信号有实质变化时，原地更新 `01-jd/_internal/<role>.md` 的 `## 当前搜索词卡片`。
+3. **寻源前**用 `role-context.mjs` 读取目标岗位的 `## 当前搜索词卡片`（统一搜索规则见 `skills/recruit-sourcing/SKILL.md`）；**跑完后**向 `01-jd/_internal/logs/<role>-sourcing-log.md` 追加本轮记录，并在有效词、无效词或正负信号有实质变化时，原地更新 `01-jd/_internal/<role>.md` 的 `## 当前搜索词卡片`。按目标公司名单定向挖人走 `skills/market-talent-mapping/SKILL.md`。
 
 ## 模板
 
-新岗位 / 新面试套 `_shared/templates/` 下的模板（`jd-internal.md` / `interview-record.md` / `candidate-pool.md` / `dedup-ledger.csv`）；工作区变更日志模板为 `skills/recruit-init/templates/CHANGELOG.md`。
+新岗位 / 新面试套 `_shared/templates/` 下的模板（`jd-internal.md` / `interview-record.md` / `candidate-pool.md` / `dedup-ledger.csv`）；工作区变更日志模板为 `skills/recruit-init/templates/CHANGELOG.md`。BOSS 蓝领策略模板为 `01-jd/_internal/boss-invite-policy.yaml`（默认关闭）。

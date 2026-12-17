@@ -9,9 +9,13 @@ export const ROLE_SCOPES = Object.freeze([
 export const LEDGER_COLUMNS = Object.freeze([
   '序号', '姓名', '应聘岗位', '现职/背景', '评级', '状态', '来源轮次', '简历路径', '备注'
 ]);
+export const LEDGER_EXTENSION_COLUMNS = Object.freeze([
+  'platform_candidate_id', 'source_detail', 'qualified_at', 'beisen_sync_id', 'beisen_pushed_at'
+]);
+export const LEDGER_FULL_COLUMNS = Object.freeze([...LEDGER_COLUMNS, ...LEDGER_EXTENSION_COLUMNS]);
 export const STAGES = Object.freeze([
   { id: 'screen', label: '待初筛', statuses: ['未初筛', '待初筛'] },
-  { id: 'contact', label: '待沟通', statuses: ['初筛通过'] },
+  { id: 'contact', label: '待沟通', statuses: ['初筛通过', '已收藏'] },
   { id: 'talking', label: '沟通中', statuses: ['已打招呼', '已回复'] },
   { id: 'decision', label: '待决策', statuses: ['待确认', '观望'] },
   { id: 'interview', label: '面试', statuses: ['已约谈', '面试中'] },
@@ -79,12 +83,17 @@ export function parseCSV(text) {
   }
   if (quoted) throw new Error(`CSV 第 ${line} 行引号未闭合`);
   if (row.length || field !== '' || closed) rowEnd();
-  if (!rows.length) throw new Error('CSV 缺少九列表头');
-  if (rows[0].length !== 9 || rows[0].some((cell, i) => cell.trim() !== LEDGER_COLUMNS[i])) {
-    throw new Error('CSV 表头必须按约定排列九列');
+  if (!rows.length) throw new Error('CSV 缺少台账表头');
+  const header = rows[0].map(cell => cell.trim());
+  const headerKey = header.join(',');
+  const legacyHeader = LEDGER_COLUMNS.join(',');
+  const fullHeader = LEDGER_FULL_COLUMNS.join(',');
+  if (headerKey !== legacyHeader && headerKey !== fullHeader) {
+    throw new Error('CSV 表头必须按约定排列九列或九列加五列扩展');
   }
+  const expectedLength = headerKey === fullHeader ? LEDGER_FULL_COLUMNS.length : LEDGER_COLUMNS.length;
   return rows.slice(1).map((cells, i) => {
-    if (cells.length !== 9) throw new Error(`CSV 第 ${i + 2} 条记录不是九列`);
+    if (cells.length !== expectedLength) throw new Error(`CSV 第 ${i + 2} 条记录不是${expectedLength}列`);
     if (!cells[1].trim() || !cells[2].trim()) throw new Error(`CSV 第 ${i + 2} 条记录缺少姓名或应聘岗位`);
     return cells;
   });

@@ -110,7 +110,7 @@ HTTP 保存限定同源 JSON 与会话令牌。`scripts/actions.mjs` 的 `candid
    - 列出标准状态：`node skills/recruit-board/scripts/ledger.mjs statuses --workspace "<workspace>"`
    - 查重查询：`node skills/recruit-board/scripts/ledger.mjs lookup --workspace "<workspace>" --name "<姓名>" [--role "<role_id或岗位名>"]`
    - 新增或更新：`node skills/recruit-board/scripts/ledger.mjs upsert --workspace "<workspace>" --role "<role_id或岗位名>" --name "<姓名>" --status "<标准状态>" --bg "<现职/背景>" --rating "<评级>" --round "<轮次>" [--resume "<路径>"] [--note "<事实与原因>"] [--dry-run]`
-   - 默认拦截覆盖 `ended`/`joined` 终态（退出码 `3`，除非传 `--force-update`）；保留 9 列 CSV 与原 `rawRole` 以维持 `candidateId` 稳定，并自动跨别名去重。
+   - 默认拦截覆盖 `ended`/`joined` 终态（退出码 `3`，除非传 `--force-update`）；支持旧 9 列与 9+5 扩展列，保留原 `rawRole` 以维持 `candidateId` 稳定，并自动跨别名去重。扩展列可用参数：`--platform-candidate-id`、`--source-detail`、`--qualified-at`、`--beisen-sync-id`、`--beisen-pushed-at`。
 3. **单岗渐进上下文提取（`role-context.mjs`）**
    - `node skills/recruit-board/scripts/role-context.mjs --workspace "<workspace>" --role "<role_id或岗位名>" [--max-rounds 2] [--format markdown|json]`
    - 仅提取 `CONTEXT.md` 全局规则、目标岗位元数据与目标岗 `_internal` 档案，遇到旧版长关键词表时自动裁至最近 2 轮。
